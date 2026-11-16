@@ -1,0 +1,41 @@
+{
+  "name": "sports-odds-pro",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SDK e API Oficial de Modelagem Matemática de Apostas Esportivas, Poisson Bivariado, Handicaps Asiáticos, Detecção de Value Bets (+EV), Critério de Kelly e Arbitragem Surebets na borda Cloudflare Anycast (<5ms).",
+  "main": "sports-odds-pro.js",
+  "module": "sports-odds-pro.js",
+  "types": "types/index.d.ts",
+  "scripts": {
+    "test": "node test.js",
+    "deploy": "wrangler deploy",
+    "security:check": "node scripts/security-guard.js"
+  },
+  "keywords": [
+    "odds",
+    "apostas-esportivas",
+    "sports-betting",
+    "poisson",
+    "value-bet",
+    "expected-value",
+    "kelly-criterion",
+    "handicap-asiatico",
+    "arbitragem-esportiva",
+    "surebets",
+    "elo-rating",
+    "cloudflare-worker",
+    "edge-computing",
+    "anycast",
+    "sdk"
+  ],
+  "author": "clepta2 <clepta2@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clepta2/sports-odds-pro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/clepta2/sports-odds-pro/issues"
+  },
+  "homepage": "https://github.com/clepta2/sports-odds-pro#readme"
+}

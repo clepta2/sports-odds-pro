@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sports Odds Pro Studio — Matemática de Apostas, Poisson &amp; Value Bets Anycast</title>
+  <meta name="description" content="Motor Matemático de Apostas Esportivas na Borda Cloudflare Anycast: Poisson Bivariado, Handicaps Asiáticos, Detecção de Value Bets (+EV), Critério de Kelly e Arbitragem Surebets.">
+  <link rel="stylesheet" href="ponte-suite.css">
+  <style>
+    .odds-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; transition: all 0.2s; }
+    .odds-card:hover { border-color: var(--mint); }
+    .odds-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; text-align: center; }
+    .odds-box { background: var(--paper-elevated); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--line-light); }
+    .odds-val { font-family: var(--font-mono); font-size: 24px; font-weight: 800; color: #10b981; margin-top: 4px; }
+    .odds-prob { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  </style>
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('ponte.theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- Topbar Unificada Ponte API -->
+  <header class="ponte-header">
+    <div class="ponte-header-inner">
+      <div class="ponte-brand-block">
+        <a class="ponte-brand" href="https://ponte-marketplace.maputo2.workers.dev/#catalogo">
+          <svg class="ponte-brand-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="10" fill="#10b981"/>
+            <path d="M12 28V12L28 20L12 28Z" fill="#0c1715"/>
+          </svg>
+          <div class="ponte-brand-copy">
+            <strong>ponte</strong>
+            <small>SPORTS ODDS PRO · OZPRO</small>
+          </div>
+        </a>
+        <div class="ponte-breadcrumb">
+          <a href="https://ponte-marketplace.maputo2.workers.dev/#catalogo">Workspace</a>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          <strong>Sports Odds Pro</strong>
+        </div>
+      </div>
+      <div class="ponte-topbar-actions">
+        <span class="ponte-status-edge"><span class="ponte-status-dot"></span> Cloudflare Anycast &lt;5ms</span>
+        <button class="ponte-theme-btn" id="theme-toggle-btn" title="Alternar tema">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ponte-container">
+    <div class="ponte-hero">
+      <div class="ponte-badges-bar">
+        <span class="ponte-badge mint">● Poisson Bivariado</span>
+        <span class="ponte-badge blue">⚡ 86.400 req/dia Anycast</span>
+        <span class="ponte-badge amber">🔥 Value Bets (+EV) &amp; Kelly</span>
+        <span class="ponte-badge purple">⚖️ Arbitragem Surebets</span>
+      </div>
+      <h1>Sports Odds Pro Studio</h1>
+      <p>Motor analítico de modelagem de apostas esportivas na borda Anycast. Calibração de odds justas por Poisson, 17 linhas de handicap asiático, identificador de apostas de valor com cálculo de Expected Value (+EV) e gestão de banca pelo Critério de Kelly.</p>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <div style="display:flex; gap:10px; margin: 24px 0 16px; border-bottom:1px solid var(--line); padding-bottom:12px; overflow-x:auto;">
+      <button class="ponte-btn" id="tab-btn-confronto" onclick="switchTab('confronto')" style="border-color:var(--mint);">⚔️ Confronto &amp; Poisson</button>
+      <button class="ponte-btn secondary" id="tab-btn-valuebet" onclick="switchTab('valuebet')">🎯 Value Bets (+EV) &amp; Kelly</button>
+      <button class="ponte-btn secondary" id="tab-btn-arbitragem" onclick="switchTab('arbitragem')">⚖️ Arbitragem (Surebets)</button>
+      <button class="ponte-btn secondary" id="tab-btn-handicap" onclick="switchTab('handicap')">📐 Handicap Asiático</button>
+      <button class="ponte-btn secondary" id="tab-btn-converter" onclick="switchTab('converter')">🔄 Conversor de Odds</button>
+      <button class="ponte-btn secondary" id="tab-btn-aovivo" onclick="switchTab('aovivo')">🔴 In-Play Ao Vivo</button>
+      <button class="ponte-btn secondary" id="tab-btn-sandbox" onclick="switchTab('sandbox')">💻 API Sandbox</button>
+    </div>
+
+    <!-- ABA 1: CONFRONTO & POISSON BIVARIADO -->
+    <section id="section-confronto">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Modelador Bivariado de Poisson &amp; Rating Elo</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">
+          Selecione dois clubes para deduzir a expectativa de gols (xG) a partir do diferencial de Elo e médias da temporada, gerando odds justas de 1X2, Over/Under, BTTS e Placares.
+        </p>
+
+        <div style="display:grid; grid-template-columns: 1fr auto 1fr; gap:16px; align-items:center; margin-bottom:20px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">MANDANTE (CASA +65 ELO)</label>
+            <select id="sel-casa" class="ponte-select" style="width:100%;">
+              <option value="flamengo">Flamengo (Elo 1740)</option>
+              <option value="palmeiras">Palmeiras (Elo 1735)</option>
+              <option value="real-madrid">Real Madrid (Elo 1980)</option>
+              <option value="manchester-city">Manchester City (Elo 1975)</option>
+              <option value="barcelona">FC Barcelona (Elo 1910)</option>
+              <option value="liverpool">Liverpool (Elo 1940)</option>
+              <option value="arsenal">Arsenal (Elo 1920)</option>
+              <option value="sao-paulo">São Paulo (Elo 1640)</option>
+              <option value="corinthians">Corinthians (Elo 1630)</option>
+              <option value="botafogo">Botafogo (Elo 1715)</option>
+            </select>
+          </div>
+          <div style="font-weight:900; font-size:22px; color:var(--mint); margin-top:20px;">VS</div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">VISITANTE (FORA)</label>
+            <select id="sel-fora" class="ponte-select" style="width:100%;">
+              <option value="palmeiras">Palmeiras (Elo 1735)</option>
+              <option value="flamengo">Flamengo (Elo 1740)</option>
+              <option value="real-madrid">Real Madrid (Elo 1980)</option>
+              <option value="manchester-city">Manchester City (Elo 1975)</option>
+              <option value="barcelona">FC Barcelona (Elo 1910)</option>
+              <option value="liverpool">Liverpool (Elo 1940)</option>
+              <option value="arsenal">Arsenal (Elo 1920)</option>
+              <option value="corinthians">Corinthians (Elo 1630)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="ponte-btn" style="width:100%;" onclick="executarSimulacaoConfronto()">⚡ Calcular Odds Justas &amp; Mercados de Poisson</button>
+
+        <div id="resultado-confronto" style="margin-top:24px;"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: DETECTOR DE VALUE BETS & GESTÃO DE KELLY -->
+    <section id="section-valuebet" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Detector de Value Bets (+EV) &amp; Gestão de Banca de Kelly</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">
+          Insira a odd oferecida pela casa de aposta (ex: Bet365, Betano) e a sua probabilidade estimada. O algoritmo calcula se existe valor esperado positivo (+EV) e sugere a fração segura de aposta pelo Critério de Kelly.
+        </p>
+
+        <div class="ponte-grid-4" style="margin-bottom:18px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">ODD OFERECIDA PELA CASA</label>
+            <input type="number" id="vb-odd" class="ponte-input" step="0.01" value="2.35" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">PROBABILIDADE ESTIMADA (%)</label>
+            <input type="number" id="vb-prob" class="ponte-input" step="0.1" value="50" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">BANCA TOTAL (R$)</label>
+            <input type="number" id="vb-banca" class="ponte-input" value="1000" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">FRAÇÃO DE KELLY</label>
+            <select id="vb-kelly" class="ponte-select" style="width:100%;">
+              <option value="0.25">Quarter Kelly (1/4 - Seguro)</option>
+              <option value="0.5">Half Kelly (1/2 - Moderado)</option>
+              <option value="1.0">Kelly Cheio (Agressivo)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="ponte-btn" style="width:100%;" onclick="calcularValueBetUi()">🎯 Auditar Valor da Aposta (+EV)</button>
+
+        <div id="resultado-valuebet" style="margin-top:20px;"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ARBITRAGEM ESPORTIVA (SUREBETS) -->
+    <section id="section-arbitragem" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Calculadora de Arbitragem Esportiva (Surebets)</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:20px;">
+          Identifique disparidades entre casas de apostas diferentes para garantir lucro certo de 100% livre de risco.
+        </p>
+
+        <div class="ponte-grid-3" style="margin-bottom:18px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">ODD CASA A (MANDANTE)</label>
+            <input type="number" id="arb-odd1" class="ponte-input" step="0.01" value="2.15" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">ODD CASA B (VISITANTE / CONTRA)</label>
+            <input type="number" id="arb-odd2" class="ponte-input" step="0.01" value="2.10" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">INVESTIMENTO TOTAL (R$)</label>
+            <input type="number" id="arb-inv" class="ponte-input" value="1000" style="width:100%;">
+          </div>
+        </div>
+
+        <button class="ponte-btn" style="width:100%;" onclick="calcularArbitragemUi()">⚖️ Calcular Arbitragem &amp; Distribuição de Stakes</button>
+
+        <div id="resultado-arbitragem" style="margin-top:20px;"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: HANDICAP ASIÁTICO -->
+    <section id="section-handicap" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Linhas Completas de Handicap Asiático (-2.00 a +2.00)</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">
+          Tabela com probabilidades de acerto e reembolso em cada linha de handicap asiático calibradas pelo diferencial de expectativa de gols.
+        </p>
+        <div id="grid-handicap-linhas"></div>
+      </div>
+    </section>
+
+    <!-- ABA 5: CONVERSOR DE ODDS -->
+    <section id="section-converter" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Conversor Universal de Formatos de Odds</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:16px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">VALOR DA ODD</label>
+            <input type="text" id="conv-valor" class="ponte-input" value="2.25" style="width:100%;" oninput="converterOddsUi()">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">FORMATO DE ORIGEM</label>
+            <select id="conv-formato" class="ponte-select" style="width:100%;" onchange="converterOddsUi()">
+              <option value="decimal">Decimal (ex: 2.25)</option>
+              <option value="americano">Americano / Moneyline (ex: +125, -150)</option>
+              <option value="fracionario">Fracionário (ex: 5/4)</option>
+              <option value="probabilidade">Probabilidade % (ex: 44.4%)</option>
+            </select>
+          </div>
+        </div>
+        <div id="resultado-conversoes" class="odds-grid-3"></div>
+      </div>
+    </section>
+
+    <!-- ABA 6: IN-PLAY AO VIVO -->
+    <section id="section-aovivo" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">Preditor Bayesiano de Odds Ao Vivo (In-Play)</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">
+          Simule o andamento da partida aos 15', 45', 75' ou 85' para recalcular a probabilidade condicional de vitória restante.
+        </p>
+        <div class="ponte-grid-4" style="margin-bottom:16px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">GOLS MANDANTE</label>
+            <input type="number" id="live-gc" class="ponte-input" value="1" min="0" oninput="calcularInPlayUi()">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">GOLS VISITANTE</label>
+            <input type="number" id="live-gv" class="ponte-input" value="0" min="0" oninput="calcularInPlayUi()">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">MINUTO DE JOGO (0' A 90')</label>
+            <input type="number" id="live-min" class="ponte-input" value="70" min="0" max="90" oninput="calcularInPlayUi()">
+          </div>
+          <div>
+            <button class="ponte-btn" style="width:100%; margin-top:20px;" onclick="calcularInPlayUi()">🔄 Recalcular</button>
+          </div>
+        </div>
+        <div id="resultado-inplay"></div>
+      </div>
+    </section>
+
+    <!-- ABA 7: SANDBOX INTERATIVO -->
+    <section id="section-sandbox" style="display:none;">
+      <div class="odds-card">
+        <h3 style="margin-top:0;">API Sandbox &amp; Exemplos de Código</h3>
+        <div style="display:flex; gap:10px; margin-bottom:14px;">
+          <select id="sandbox-ep" class="ponte-select" style="flex:1;">
+            <option value="/api/odds/confronto/flamengo/palmeiras">GET /api/odds/confronto/flamengo/palmeiras</option>
+            <option value="/api/odds/poisson?expCasa=2.1&expVisitante=1.0">GET /api/odds/poisson?expCasa=2.1&amp;expVisitante=1.0</option>
+            <option value="/api/odds/handicap/real-madrid/barcelona">GET /api/odds/handicap/real-madrid/barcelona</option>
+            <option value="/api/odds/value-bet?odd=2.4&prob=0.52">GET /api/odds/value-bet?odd=2.4&amp;prob=0.52</option>
+            <option value="/api/odds/converter?valor=2.50&de=decimal">GET /api/odds/converter?valor=2.50&amp;de=decimal</option>
+            <option value="/api/odds/aovivo?golsCasa=1&golsVisitante=0&minuto=75">GET /api/odds/aovivo?golsCasa=1&amp;golsVisitante=0&amp;minuto=75</option>
+            <option value="/api/odds/clubes">GET /api/odds/clubes</option>
+          </select>
+          <button class="ponte-btn" onclick="executarSandbox()">▶ Executar</button>
+        </div>
+        <pre id="sandbox-result" class="ponte-code" style="max-height:300px; overflow:auto; padding:16px; background:#0b0f19; color:#10b981; border-radius:8px;">Clique em Executar para testar.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      CLUBES_DATABASE,
+      deduzirExpectativaGols,
+      modelarMercadosPoisson,
+      calcularHandicapAsiaticoCompleto,
+      analisarValueBet,
+      calcularArbitragemSurebet,
+      converterFormatoOdds,
+      predizerOddsAoVivo
+    } from './odds-engine.js';
+
+    window.switchTab = function(tab) {
+      const tabs = ['confronto', 'valuebet', 'arbitragem', 'handicap', 'converter', 'aovivo', 'sandbox'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`section-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (sec) sec.style.display = t === tab ? 'block' : 'none';
+        if (btn) {
+          if (t === tab) {
+            btn.className = 'ponte-btn';
+            btn.style.borderColor = 'var(--mint)';
+          } else {
+            btn.className = 'ponte-btn secondary';
+            btn.style.borderColor = 'transparent';
+          }
+        }
+      });
+      if (tab === 'confronto') executarSimulacaoConfronto();
+      if (tab === 'valuebet') calcularValueBetUi();
+      if (tab === 'arbitragem') calcularArbitragemUi();
+      if (tab === 'handicap') carregarHandicapUi();
+      if (tab === 'converter') converterOddsUi();
+      if (tab === 'aovivo') calcularInPlayUi();
+    };
+
+    window.executarSimulacaoConfronto = function() {
+      const casaSlug = document.getElementById('sel-casa').value;
+      const foraSlug = document.getElementById('sel-fora').value;
+      const cCasa = CLUBES_DATABASE[casaSlug];
+      const cFora = CLUBES_DATABASE[foraSlug];
+      if (!cCasa || !cFora) return;
+
+      const xg = deduzirExpectativaGols(cCasa, cFora);
+      const m = modelarMercadosPoisson(xg.mandante, xg.visitante);
+      const m1x2 = m.mercado1X2;
+
+      document.getElementById('resultado-confronto').innerHTML = `
+        <div style="background:var(--paper-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--line-light); margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>⚽ Expectativa de Gols Calculada (xG):</strong>
+            <span style="font-family:var(--font-mono); color:var(--mint);">${cCasa.nomeCurto} ${xg.mandante} x ${xg.visitante} ${cFora.nomeCurto} (Total: ${xg.totalGolsEsperados})</span>
+          </div>
+        </div>
+
+        <h4 style="margin:16px 0 10px; font-size:14px; color:var(--mint);">1. Mercado 1X2 &amp; Odds Justas Calculadas</h4>
+        <div class="odds-grid-3">
+          <div class="odds-box">
+            <small style="color:var(--muted);">Vitória ${cCasa.nomeCurto} (1)</small>
+            <div class="odds-val">${m1x2.mandante.oddJusta}</div>
+            <div class="odds-prob">Probabilidade: ${m1x2.mandante.probabilidade}</div>
+          </div>
+          <div class="odds-box">
+            <small style="color:var(--muted);">Empate (X)</small>
+            <div class="odds-val" style="color:#fbbf24;">${m1x2.empate.oddJusta}</div>
+            <div class="odds-prob">Probabilidade: ${m1x2.empate.probabilidade}</div>
+          </div>
+          <div class="odds-box">
+            <small style="color:var(--muted);">Vitória ${cFora.nomeCurto} (2)</small>
+            <div class="odds-val" style="color:#60a5fa;">${m1x2.visitante.oddJusta}</div>
+            <div class="odds-prob">Probabilidade: ${m1x2.visitante.probabilidade}</div>
+          </div>
+        </div>
+
+        <h4 style="margin:20px 0 10px; font-size:14px; color:var(--mint);">2. Mercados de Gols &amp; Ambas Marcam (BTTS)</h4>
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:16px;">
+          <div class="odds-box">
+            <small style="color:var(--muted);">Over 1.5</small>
+            <div style="font-size:18px; font-weight:800; color:#10b981;">${m.golsOverUnder.over15.oddJusta}</div>
+            <small style="color:var(--muted);">${m.golsOverUnder.over15.probabilidade}</small>
+          </div>
+          <div class="odds-box">
+            <small style="color:var(--muted);">Under 2.5</small>
+            <div style="font-size:18px; font-weight:800; color:#10b981;">${m.golsOverUnder.under25.oddJusta}</div>
+            <small style="color:var(--muted);">${m.golsOverUnder.under25.probabilidade}</small>
+          </div>
+          <div class="odds-box">
+            <small style="color:var(--muted);">Over 2.5</small>
+            <div style="font-size:18px; font-weight:800; color:#10b981;">${m.golsOverUnder.over25.oddJusta}</div>
+            <small style="color:var(--muted);">${m.golsOverUnder.over25.probabilidade}</small>
+          </div>
+          <div class="odds-box">
+            <small style="color:var(--muted);">Ambas Marcam (SIM)</small>
+            <div style="font-size:18px; font-weight:800; color:#10b981;">${m.ambasMarcamBTTS.sim.oddJusta}</div>
+            <small style="color:var(--muted);">${m.ambasMarcamBTTS.sim.probabilidade}</small>
+          </div>
+        </div>
+
+        <h4 style="margin:20px 0 10px; font-size:14px; color:var(--mint);">3. Top 5 Placares Exatos Mais Prováveis</h4>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          ${m.top5PlacaresExatos.map((p, i) => `
+            <div style="background:var(--paper-elevated); padding:10px 16px; border-radius:8px; border:1px solid var(--line-light); text-align:center; flex:1; min-width:110px;">
+              <span style="font-weight:900; font-size:16px; color:var(--ink);">${p.placar}</span>
+              <div style="font-size:12px; color:#10b981; font-weight:700;">Odd ${p.oddJusta}</div>
+              <small style="font-size:11px; color:var(--muted);">${p.probabilidade}%</small>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    };
+
+    window.calcularValueBetUi = function() {
+      const odd = parseFloat(document.getElementById('vb-odd').value || 2.2);
+      const prob = parseFloat(document.getElementById('vb-prob').value || 50) / 100;
+      const banca = parseFloat(document.getElementById('vb-banca').value || 1000);
+      const kFrac = parseFloat(document.getElementById('vb-kelly').value || 0.25);
+
+      const a = analisarValueBet(odd, prob, banca, kFrac);
+      const isVal = a.apostaDeValor;
+
+      document.getElementById('resultado-valuebet').innerHTML = `
+        <div style="background:${isVal ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)'}; border:1px solid ${isVal ? '#10b981' : '#ef4444'}; border-radius:var(--radius-md); padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="ponte-badge ${isVal ? 'mint' : 'red'}" style="font-size:13px; font-weight:800;">
+                ${a.classificacao}
+              </span>
+              <div style="font-size:14px; color:var(--ink); margin-top:8px;">${a.parecerTecnico}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--muted);">EXPECTED VALUE</div>
+              <div style="font-size:28px; font-weight:900; color:${isVal ? '#10b981' : '#ef4444'}; font-family:var(--font-mono);">${a.expectedValuePercentual}</div>
+            </div>
+          </div>
+          <div style="margin-top:16px; border-top:1px solid var(--line-light); padding-top:12px; display:flex; justify-content:space-between; font-size:13px;">
+            <span>Odd Justa Calculada: <strong>${a.oddJustaCalculada}</strong></span>
+            <span>Stake Sugerida: <strong style="color:var(--mint);">${a.gestaoBancaKelly.stakeSugeridaMoeda} (${a.gestaoBancaKelly.percentualBancaSugerido})</strong></span>
+          </div>
+        </div>
+      `;
+    };
+
+    window.calcularArbitragemUi = function() {
+      const o1 = parseFloat(document.getElementById('arb-odd1').value || 2.15);
+      const o2 = parseFloat(document.getElementById('arb-odd2').value || 2.10);
+      const inv = parseFloat(document.getElementById('arb-inv').value || 1000);
+
+      const res = calcularArbitragemSurebet([
+        { desfecho: 'Opção 1', odd: o1, casa: 'Casa A' },
+        { desfecho: 'Opção 2', odd: o2, casa: 'Casa B' }
+      ], inv);
+
+      const isSure = res.arbitragemDetectada;
+
+      document.getElementById('resultado-arbitragem').innerHTML = `
+        <div style="background:${isSure ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)'}; border:1px solid ${isSure ? '#10b981' : '#f59e0b'}; border-radius:var(--radius-md); padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="ponte-badge ${isSure ? 'mint' : 'amber'}" style="font-size:13px; font-weight:800;">
+                ${isSure ? '🎯 SUREBET DETECTADA (LUCRO GARANTIDO)' : 'SEM ARBITRAGEM (MARGEM NORMAL)'}
+              </span>
+              <div style="font-size:13.5px; color:var(--ink); margin-top:8px;">${res.diagnostico}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--muted);">RETORNO LÍQUIDO</div>
+              <div style="font-size:26px; font-weight:900; color:${isSure ? '#10b981' : '#f59e0b'}; font-family:var(--font-mono);">${res.lucroGarantidoPercentual}</div>
+            </div>
+          </div>
+          ${isSure ? `
+            <div style="margin-top:16px; border-top:1px solid var(--line-light); padding-top:12px; display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="odds-box">
+                <strong>Apostar na Casa A:</strong>
+                <div style="font-size:18px; color:var(--mint); font-weight:800;">${res.estrategiaExecucao[0].stakeCalculadaMoeda}</div>
+                <small style="color:var(--muted);">Retorno: ${res.estrategiaExecucao[0].retornoEsperado}</small>
+              </div>
+              <div class="odds-box">
+                <strong>Apostar na Casa B:</strong>
+                <div style="font-size:18px; color:var(--mint); font-weight:800;">${res.estrategiaExecucao[1].stakeCalculadaMoeda}</div>
+                <small style="color:var(--muted);">Retorno: ${res.estrategiaExecucao[1].retornoEsperado}</small>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    };
+
+    window.carregarHandicapUi = function() {
+      const h = calcularHandicapAsiaticoCompleto(1.75, 1.10);
+      document.getElementById('grid-handicap-linhas').innerHTML = `
+        <table class="table-futebol" style="width:100%;">
+          <thead>
+            <tr>
+              <th>Linha de Handicap</th>
+              <th>Regra de Liquidação / Reembolso</th>
+              <th style="text-align:center;">Probabilidade</th>
+              <th style="text-align:center;">Odd Justa</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${h.linhasHandicapAsiatico.map(l => `
+              <tr>
+                <td style="font-weight:700; color:var(--mint);">${l.linha}</td>
+                <td style="font-size:12px; color:var(--muted);">${l.desc}</td>
+                <td style="text-align:center; font-weight:700;">${l.prob}%</td>
+                <td style="text-align:center; font-family:var(--font-mono); font-weight:800; color:#10b981;">${l.oddJusta}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    };
+
+    window.converterOddsUi = function() {
+      const v = document.getElementById('conv-valor').value || '2.0';
+      const f = document.getElementById('conv-formato').value;
+      const res = converterFormatoOdds(v, f);
+
+      document.getElementById('resultado-conversoes').innerHTML = `
+        <div class="odds-box">
+          <small style="color:var(--muted);">Decimal</small>
+          <div class="odds-val">${res.decimal}</div>
+        </div>
+        <div class="odds-box">
+          <small style="color:var(--muted);">Americano (Moneyline)</small>
+          <div class="odds-val" style="color:#60a5fa;">${res.americano}</div>
+        </div>
+        <div class="odds-box">
+          <small style="color:var(--muted);">Fracionário</small>
+          <div class="odds-val" style="color:#fbbf24;">${res.fracionario}</div>
+        </div>
+        <div class="odds-box">
+          <small style="color:var(--muted);">Hong Kong</small>
+          <div class="odds-val">${res.hongKong}</div>
+        </div>
+        <div class="odds-box" style="grid-column: span 2;">
+          <small style="color:var(--muted);">Probabilidade Implícita</small>
+          <div class="odds-val" style="color:#a3e635;">${res.probabilidadeImplicita}</div>
+        </div>
+      `;
+    };
+
+    window.calcularInPlayUi = function() {
+      const gc = parseInt(document.getElementById('live-gc').value || 1, 10);
+      const gv = parseInt(document.getElementById('live-gv').value || 0, 10);
+      const min = parseInt(document.getElementById('live-min').value || 70, 10);
+
+      const p = predizerOddsAoVivo(gc, gv, min);
+      const live = p.probabilidadesAoVivo;
+
+      document.getElementById('resultado-inplay').innerHTML = `
+        <div style="background:var(--paper-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--line-light); margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong>Placar Ao Vivo: ${p.placarAtual} (${p.minutoJogo})</strong>
+            <span style="color:var(--mint); font-size:12px;">Tempo restante: ${p.tempoRestanteEstimado}</span>
+          </div>
+          <div class="odds-grid-3">
+            <div class="odds-box">
+              <small style="color:var(--muted);">Mandante ao Vivo</small>
+              <div class="odds-val">${live.mandante.oddAoVivoJusta}</div>
+              <div class="odds-prob">${live.mandante.probabilidade}</div>
+            </div>
+            <div class="odds-box">
+              <small style="color:var(--muted);">Empate ao Vivo</small>
+              <div class="odds-val" style="color:#fbbf24;">${live.empate.oddAoVivoJusta}</div>
+              <div class="odds-prob">${live.empate.probabilidade}</div>
+            </div>
+            <div class="odds-box">
+              <small style="color:var(--muted);">Visitante ao Vivo</small>
+              <div class="odds-val" style="color:#60a5fa;">${live.visitante.oddAoVivoJusta}</div>
+              <div class="odds-prob">${live.visitante.probabilidade}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    window.executarSandbox = async function() {
+      const ep = document.getElementById('sandbox-ep').value;
+      const resEl = document.getElementById('sandbox-result');
+      resEl.textContent = 'Executando na borda Anycast...';
+      try {
+        const res = await fetch(ep);
+        const data = await res.json();
+        resEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        resEl.textContent = `Erro: ${err.message}`;
+      }
+    };
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      const curr = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = curr === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ponte.theme', next);
+    });
+
+    // Inicia no simulador
+    executarSimulacaoConfronto();
+  </script>
+</body>
+</html>
