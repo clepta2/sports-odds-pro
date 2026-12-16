@@ -120,3 +120,12 @@ wrangler deploy
 ## 📄 Licença
 
 Distribuído sob licença MIT. Consulte o arquivo `LICENSE` para mais detalhes.
+
+
+## Estado e fonte (2026-12-15)
+
+- Calculadora matemática (Poisson/Elo/Kelly) sobre ratings Elo e médias de
+  gols **fixos no código**, sem fonte de dados ao vivo, sem odds de casas
+  de aposta e sem atualização automática. Não é recomendação de aposta.
+- Sem chave obrigatória; cota gratuita por IP (chave não eleva plano);
+  escrita recusada (405); `/health` disponível. Worker não publicado.

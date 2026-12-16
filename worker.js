@@ -38,15 +38,11 @@ const CORS_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'X-Ponte-Version': '3.0.0'
+  'X-API-Version': '1.0.0'
 };
 
 const PLANOS_CONFIG = {
-  free: { nome: 'Free / Sandbox', rpm: 30, cotaDiaria: 500, prefixo: 'odds_free_' },
-  starter: { nome: 'Starter 86.400 (1 req/s)', rpm: 60, cotaDiaria: 86400, prefixo: 'odds_start_' },
-  pro: { nome: 'Pro (5 req/s)', rpm: 300, cotaDiaria: 250000, prefixo: 'odds_pro_' },
-  business: { nome: 'Business Enterprise (20 req/s)', rpm: 1200, cotaDiaria: 1000000, prefixo: 'odds_biz_' },
-  master: { nome: 'Master Admin (Bypass Ilimitado)', rpm: 3000, cotaDiaria: Infinity, prefixo: 'odds_master_' }
+  free: { nome: 'Free / Sandbox', rpm: 30, cotaDiaria: 500, prefixo: 'odds_free_' }
 };
 
 const minuteBuckets = new Map();
@@ -56,42 +52,10 @@ const WINDOW_DAILY_MS = 86400 * 1000;
 const BOOT_TIME = Date.now();
 
 function resolverPlanoEChave(request) {
-  const authHeader = request.headers.get('Authorization') || '';
-  const xApiKey = request.headers.get('x-api-key') || '';
-  const url = new URL(request.url);
-  const queryKey = url.searchParams.get('key') || url.searchParams.get('api_key') || '';
-
-  let token = '';
-  if (authHeader.startsWith('Bearer ')) {
-    token = authHeader.slice(7).trim();
-  } else if (xApiKey) {
-    token = xApiKey.trim();
-  } else if (queryKey) {
-    token = queryKey.trim();
-  }
-
-  if (!token) {
-    const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || 'anonymous_ip';
-    return { plano: 'free', keyId: `ip_${clientIp}`, config: PLANOS_CONFIG.free, isAnonymous: true };
-  }
-
-  if (token.startsWith('odds_master_') || token.startsWith('fut_master_') || token.startsWith('pnt_master_')) {
-    return { plano: 'master', keyId: token, config: PLANOS_CONFIG.master, isAnonymous: false };
-  }
-  if (token.startsWith('odds_biz_') || token.startsWith('fut_biz_') || token.startsWith('pnt_biz_')) {
-    return { plano: 'business', keyId: token, config: PLANOS_CONFIG.business, isAnonymous: false };
-  }
-  if (token.startsWith('odds_pro_') || token.startsWith('fut_pro_') || token.startsWith('pnt_pro_')) {
-    return { plano: 'pro', keyId: token, config: PLANOS_CONFIG.pro, isAnonymous: false };
-  }
-  if (token.startsWith('odds_start_') || token.startsWith('fut_start_') || token.startsWith('pnt_start_')) {
-    return { plano: 'starter', keyId: token, config: PLANOS_CONFIG.starter, isAnonymous: false };
-  }
-  if (token.startsWith('odds_free_') || token.startsWith('fut_free_') || token.startsWith('pnt_test_')) {
-    return { plano: 'free', keyId: token, config: PLANOS_CONFIG.free, isAnonymous: false };
-  }
-
-  return { plano: 'starter', keyId: token, config: PLANOS_CONFIG.starter, isAnonymous: false };
+  // Sem chave obrigatoria e sem elevacao por prefixo: qualquer chave enviada
+  // e ignorada e a cota e sempre a gratuita, por IP do cliente.
+  const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || 'anonymous_ip';
+  return { plano: 'free', keyId: `ip_${clientIp}`, config: PLANOS_CONFIG.free, isAnonymous: true };
 }
 
 function aplicarRateLimit(keyId, config) {
@@ -150,6 +114,9 @@ function aplicarRateLimit(keyId, config) {
 
 export default {
   async fetch(request, env = {}, ctx) {
+    if (!['GET', 'HEAD', 'POST', 'OPTIONS'].includes(request.method)) {
+      return new Response(JSON.stringify({ ok: false, error: 'METODO_NAO_PERMITIDO', mensagem: 'API somente leitura: metodo nao permitido.' }), { status: 405, headers: { 'Content-Type': 'application/json; charset=utf-8', Allow: 'GET, HEAD, POST, OPTIONS', 'Access-Control-Allow-Origin': '*' } });
+    }
     const t0 = performance.now();
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, '') || '/';
@@ -180,7 +147,7 @@ export default {
     };
 
     // 1. HEALTHCHECK & METADADOS
-    if (path === '/' || path === '/api/odds/health') {
+    if (path === '/' || path === '/health' || path === '/status' || path === '/api/odds/health') {
       return new Response(JSON.stringify({
         ok: true,
         servico: 'Sports Odds Pro API — Anycast Edge Betting Engine',
