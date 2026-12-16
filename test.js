@@ -1,6 +1,18 @@
 import { SportsOddsPro } from './sports-odds-pro.js';
 import worker from './worker.js';
 
+// Cota e por IP e chave nao eleva plano: cada chamada de teste usa um IP
+// proprio, exceto o laco de rate-limit (token *_free_*), que usa IP fixo.
+const fetchOriginal = worker.fetch.bind(worker);
+let contadorIpTeste = 0;
+worker.fetch = (req, env, ctx) => {
+  const auth = req.headers.get('Authorization') || '';
+  const ip = auth.includes('_free_') ? '198.51.100.10' : `203.0.${Math.floor(++contadorIpTeste / 250)}.${(contadorIpTeste % 250) + 1}`;
+  const headers = new Headers(req.headers);
+  if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', ip);
+  return fetchOriginal(new Request(req, { headers }), env, ctx);
+};
+
 console.log('🧪 Iniciando Bateria de Testes do SportsOddsPro API & SDK Oficial...\n');
 
 let passCount = 0;
@@ -30,29 +42,29 @@ assert(resFree.headers.get('x-odds-ratelimit-limit') === '30', 'Plano free tem l
 const resStarter = await worker.fetch(new Request('https://api.test/api/odds/health', {
   headers: { 'Authorization': 'Bearer odds_start_live123' }
 }), {});
-assert(resStarter.headers.get('x-odds-plan') === 'starter', 'Token odds_start_ resolve plano starter');
-assert(resStarter.headers.get('x-odds-ratelimit-limit') === '60', 'Plano starter tem 60 RPM');
+assert(resStarter.headers.get('x-odds-plan') === 'free', 'Token odds_start_ NAO eleva plano (sem chave obrigatoria)');
+assert(resStarter.headers.get('x-odds-ratelimit-limit') === '30', 'Cota unica gratuita de 30 RPM sem elevacao por chave');
 
 // 1.3 Pro
 const resPro = await worker.fetch(new Request('https://api.test/api/odds/health', {
   headers: { 'x-api-key': 'odds_pro_live456' }
 }), {});
-assert(resPro.headers.get('x-odds-plan') === 'pro', 'Header x-api-key odds_pro_ resolve plano pro');
-assert(resPro.headers.get('x-odds-ratelimit-limit') === '300', 'Plano pro tem 300 RPM');
+assert(resPro.headers.get('x-odds-plan') === 'free', 'Header x-api-key odds_pro_ NAO eleva plano (sem chave obrigatoria)');
+assert(resPro.headers.get('x-odds-ratelimit-limit') === '30', 'Cota unica gratuita de 30 RPM sem elevacao por chave');
 
 // 1.4 Business
 const resBiz = await worker.fetch(new Request('https://api.test/api/odds/health', {
   headers: { 'Authorization': 'Bearer odds_biz_live789' }
 }), {});
-assert(resBiz.headers.get('x-odds-plan') === 'business', 'Token odds_biz_ resolve plano business');
-assert(resBiz.headers.get('x-odds-ratelimit-limit') === '1200', 'Plano business tem 1200 RPM');
+assert(resBiz.headers.get('x-odds-plan') === 'free', 'Token odds_biz_ NAO eleva plano (sem chave obrigatoria)');
+assert(resBiz.headers.get('x-odds-ratelimit-limit') === '30', 'Cota unica gratuita de 30 RPM sem elevacao por chave');
 
 // 1.5 Master Admin
 const resMaster = await worker.fetch(new Request('https://api.test/api/odds/health', {
   headers: { 'Authorization': 'Bearer odds_master_suite' }
 }), {});
-assert(resMaster.headers.get('x-odds-plan') === 'master', 'Token odds_master_ resolve plano master');
-assert(resMaster.headers.get('x-odds-ratelimit-limit') === '3000', 'Plano master tem 3000 RPM');
+assert(resMaster.headers.get('x-odds-plan') === 'free', 'Token odds_master_ NAO eleva plano (sem chave obrigatoria)');
+assert(resMaster.headers.get('x-odds-ratelimit-limit') === '30', 'Cota unica gratuita de 30 RPM sem elevacao por chave');
 
 
 // ─── 2. RATE LIMITING DINÂMICO & HTTP 429 ───
