@@ -6,7 +6,7 @@
 [![Infra](https://img.shields.io/badge/Infra-Cloudflare%20Workers%20Anycast-orange.svg)](#)
 [![Latência](https://img.shields.io/badge/Latência-%3C5ms%20RAM%20Edge-blue.svg)](#)
 [![Auth](https://img.shields.io/badge/Auth-RFC%206750%20Bearer%20Token-emerald.svg)](#)
-[![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/License-Propriet%C3%A1ria-red.svg)](LICENSE)
 
 ---
 
@@ -119,7 +119,7 @@ wrangler deploy
 
 ## 📄 Licença
 
-Distribuído sob licença MIT. Consulte o arquivo `LICENSE` para mais detalhes.
+Proprietária — todos os direitos reservados. Veja [LICENSE](LICENSE). Copyright (c) 2026 clepta2.
 
 
 ## Estado e fonte (2026-12-15)
